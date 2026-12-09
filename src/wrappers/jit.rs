@@ -243,9 +243,24 @@ impl From<&str> for IValue {
     }
 }
 
+#[repr(transparent)]
+struct OwnedCIValue(*mut CIValue);
+
+impl OwnedCIValue {
+    fn as_raw_ptr(values: &[Self]) -> *const *mut CIValue {
+        values.as_ptr().cast()
+    }
+}
+
+impl Drop for OwnedCIValue {
+    fn drop(&mut self) {
+        unsafe { ati_free(self.0) }
+    }
+}
+
 impl IValue {
     #![allow(unused_unsafe)]
-    pub(super) fn to_c(&self) -> Result<*mut CIValue, TchError> {
+    fn to_c(&self) -> Result<OwnedCIValue, TchError> {
         let c = unsafe_torch_err!(match self {
             IValue::Tensor(tensor) => ati_tensor(tensor.c_tensor),
             IValue::Int(i) => ati_int(*i),
@@ -254,20 +269,11 @@ impl IValue {
             IValue::Bool(b) => ati_bool(i32::from(*b)),
             IValue::Tuple(v) => {
                 let v = v.iter().map(Self::to_c).collect::<Result<Vec<_>, TchError>>()?;
-                let tuple = ati_tuple(v.as_ptr(), v.len() as c_int);
-                for x in v {
-                    ati_free(x);
-                }
-
-                tuple
+                ati_tuple(OwnedCIValue::as_raw_ptr(&v), v.len() as c_int)
             }
             IValue::GenericList(v) => {
                 let v = v.iter().map(Self::to_c).collect::<Result<Vec<_>, TchError>>()?;
-                let list = ati_generic_list(v.as_ptr(), v.len() as c_int);
-                for x in v {
-                    ati_free(x);
-                }
-                list
+                ati_generic_list(OwnedCIValue::as_raw_ptr(&v), v.len() as c_int)
             }
             IValue::IntList(v) => ati_int_list(v.as_ptr(), v.len() as c_int),
             IValue::DoubleList(v) => ati_double_list(v.as_ptr(), v.len() as c_int),
@@ -292,15 +298,12 @@ impl IValue {
                 ati_string_list(v_ptr.as_ptr(), v.len() as c_int)
             }
             IValue::GenericDict(dict) => {
-                let v = dict
-                    .iter()
-                    .flat_map(|(k, v)| vec![Self::to_c(k), Self::to_c(v)])
-                    .collect::<Result<Vec<_>, TchError>>()?;
-                let dict = ati_generic_dict(v.as_ptr(), dict.len() as c_int);
-                for x in v {
-                    ati_free(x);
+                let mut v = Vec::with_capacity(dict.len().saturating_mul(2));
+                for (k, val) in dict {
+                    v.push(k.to_c()?);
+                    v.push(val.to_c()?);
                 }
-                dict
+                ati_generic_dict(OwnedCIValue::as_raw_ptr(&v), dict.len() as c_int)
             }
             IValue::Object(Object { c_ivalue }) => {
                 // Clone the object if necessary before passing the pointer to the C++ side.
@@ -310,7 +313,7 @@ impl IValue {
                 ati_device(device.c_int())
             }
         });
-        Ok(c)
+        Ok(OwnedCIValue(c))
     }
 
     // This consumes the pointer and frees the associated memory (unless it is an Object).
@@ -489,11 +492,11 @@ impl CModule {
     /// to calling method_is with the 'forward' method name, and returns an arbitrary ivalue.
     pub fn forward_is<T: Borrow<IValue>>(&self, ts: &[T]) -> Result<IValue, TchError> {
         let ts = ts.iter().map(|x| x.borrow().to_c()).collect::<Result<Vec<_>, TchError>>()?;
-        let c_ivalue =
-            unsafe_torch_err!(atm_forward_(self.c_module, ts.as_ptr(), ts.len() as c_int));
-        for x in ts {
-            unsafe { ati_free(x) }
-        }
+        let c_ivalue = unsafe_torch_err!(atm_forward_(
+            self.c_module,
+            OwnedCIValue::as_raw_ptr(&ts),
+            ts.len() as c_int
+        ));
         IValue::from_c(c_ivalue)
     }
 
@@ -525,12 +528,9 @@ impl CModule {
         let c_ivalue = unsafe_torch_err!(atm_method_(
             self.c_module,
             method_name.as_ptr(),
-            ts.as_ptr(),
+            OwnedCIValue::as_raw_ptr(&ts),
             ts.len() as c_int
         ));
-        for x in ts {
-            unsafe { ati_free(x) }
-        }
         IValue::from_c(c_ivalue)
     }
 
@@ -545,12 +545,9 @@ impl CModule {
         let c_ivalue = unsafe_torch_err!(atm_create_class_(
             self.c_module,
             clz_name.as_ptr(),
-            ts.as_ptr(),
+            OwnedCIValue::as_raw_ptr(&ts),
             ts.len() as c_int
         ));
-        for x in ts {
-            unsafe { ati_free(x) }
-        }
         IValue::from_c(c_ivalue)
     }
 
@@ -817,12 +814,9 @@ impl Object {
         let c_ivalue = unsafe_torch_err!(ati_object_method_(
             self.c_ivalue,
             method_name.as_ptr(),
-            ts.as_ptr(),
+            OwnedCIValue::as_raw_ptr(&ts),
             ts.len() as c_int
         ));
-        for x in ts {
-            unsafe { ati_free(x) }
-        }
         IValue::from_c(c_ivalue)
     }
 
@@ -853,7 +847,8 @@ mod tests {
 
     fn round_trip<T: Into<IValue>>(t: T) {
         let ivalue: IValue = t.into();
-        let ivalue2 = IValue::from_c(ivalue.to_c().unwrap()).unwrap();
+        let c_ivalue = std::mem::ManuallyDrop::new(ivalue.to_c().unwrap());
+        let ivalue2 = IValue::from_c(c_ivalue.0).unwrap();
         assert_eq!(ivalue, ivalue2);
     }
     #[test]
