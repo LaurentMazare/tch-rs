@@ -1240,6 +1240,7 @@ extern "C" {
         window_size_left_null: i8,
         window_size_right_v: i64,
         window_size_right_null: i8,
+        grad_logsumexp_: *mut C_tensor,
     );
     pub fn atg__flash_attention_forward_no_dropout_inplace(
         out__: *mut *mut C_tensor,
@@ -1434,6 +1435,15 @@ extern "C" {
     );
     pub fn atg__grouped_mm(
         out__: *mut *mut C_tensor,
+        self_: *mut C_tensor,
+        mat2_: *mut C_tensor,
+        offs_: *mut C_tensor,
+        bias_: *mut C_tensor,
+        out_dtype_: c_int,
+    );
+    pub fn atg__grouped_mm_out(
+        out__: *mut *mut C_tensor,
+        out_: *mut C_tensor,
         self_: *mut C_tensor,
         mat2_: *mut C_tensor,
         offs_: *mut C_tensor,
@@ -2317,6 +2327,28 @@ extern "C" {
         low_: f64,
         high_: f64,
     );
+    pub fn atg__philox_uniform_tensor(
+        out__: *mut *mut C_tensor,
+        self_: *mut C_tensor,
+        key_: *mut C_tensor,
+        low_: *mut C_tensor,
+        high_: *mut C_tensor,
+    );
+    pub fn atg__philox_uniform_tensor_(
+        out__: *mut *mut C_tensor,
+        self_: *mut C_tensor,
+        key_: *mut C_tensor,
+        low_: *mut C_tensor,
+        high_: *mut C_tensor,
+    );
+    pub fn atg__philox_uniform_tensor_out(
+        out__: *mut *mut C_tensor,
+        out_: *mut C_tensor,
+        self_: *mut C_tensor,
+        key_: *mut C_tensor,
+        low_: *mut C_tensor,
+        high_: *mut C_tensor,
+    );
     pub fn atg__pin_memory(out__: *mut *mut C_tensor, self_: *mut C_tensor, device_: c_int);
     pub fn atg__pin_memory_out(
         out__: *mut *mut C_tensor,
@@ -2337,6 +2369,26 @@ extern "C" {
     );
     pub fn atg__print(s_ptr: *const u8, s_len: c_int);
     pub fn atg__propagate_xla_data(input_: *mut C_tensor, output_: *mut C_tensor);
+    pub fn atg__quantize_tensor(
+        input_: *mut C_tensor,
+        dim_data: *const i64,
+        dim_len: c_int,
+        scaling_type_: i64,
+        qdata_dtype_: c_int,
+        scaling_algorithm_: i64,
+        swizzle_type_: i64,
+        scaling_type_use_square_block_size_: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__quantize_tensor_dual(
+        input_: *mut C_tensor,
+        dim_data: *const i64,
+        dim_len: c_int,
+        scaling_type_: i64,
+        qdata_dtype_: c_int,
+        scaling_algorithm_: i64,
+        swizzle_type_: i64,
+        scaling_type_use_square_block_size_: c_int,
+    ) -> *mut *mut C_tensor;
     pub fn atg__remove_batch_dim(
         out__: *mut *mut C_tensor,
         self_: *mut C_tensor,
@@ -3812,6 +3864,35 @@ extern "C" {
         output_size_data: *const i64,
         output_size_len: c_int,
         align_corners_: c_int,
+        scale_factors_data: *const f64,
+        scale_factors_len: c_int,
+    );
+    pub fn atg__upsample_inter_area2d(
+        out__: *mut *mut C_tensor,
+        self_: *mut C_tensor,
+        output_size_data: *const i64,
+        output_size_len: c_int,
+        scales_h_v: f64,
+        scales_h_null: i8,
+        scales_w_v: f64,
+        scales_w_null: i8,
+    );
+    pub fn atg__upsample_inter_area2d_out(
+        out__: *mut *mut C_tensor,
+        out_: *mut C_tensor,
+        self_: *mut C_tensor,
+        output_size_data: *const i64,
+        output_size_len: c_int,
+        scales_h_v: f64,
+        scales_h_null: i8,
+        scales_w_v: f64,
+        scales_w_null: i8,
+    );
+    pub fn atg__upsample_inter_area2d_vec(
+        out__: *mut *mut C_tensor,
+        input_: *mut C_tensor,
+        output_size_data: *const i64,
+        output_size_len: c_int,
         scale_factors_data: *const f64,
         scale_factors_len: c_int,
     );

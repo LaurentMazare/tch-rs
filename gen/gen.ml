@@ -181,7 +181,7 @@ module Func = struct
     | "at::device" -> Some Device
     | "const at::scalar &" | "at::scalar" -> Some Scalar
     | "at::scalartype" -> if is_nullable then Some ScalarTypeOption else Some ScalarType
-    | "c10::string_view" -> Some String
+    | "c10::string_view" | "::std::string_view" -> Some String
     | "at::layout" -> Some (if is_nullable then LayoutOption else Layout)
     | _ -> None
 
@@ -888,7 +888,7 @@ let run
 
 let () =
   run
-    ~yaml_filename:"third_party/pytorch/Declarations-v2.15.0.yaml"
+    ~yaml_filename:"third_party/pytorch/Declarations-v2.16.0.yaml"
     ~cpp_filename:"torch-sys/libtch/torch_api_generated"
     ~ffi_filename:"torch-sys/src/c_generated.rs"
     ~wrapper_filename:"src/wrappers/tensor_generated.rs"

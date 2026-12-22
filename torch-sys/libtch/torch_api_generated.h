@@ -164,7 +164,7 @@ void atg__fft_c2r_out(tensor *, tensor out, tensor self, int64_t *dim_data, int 
 void atg__fft_r2c(tensor *, tensor self, int64_t *dim_data, int dim_len, int64_t normalization, int onesided);
 void atg__fft_r2c_out(tensor *, tensor out, tensor self, int64_t *dim_data, int dim_len, int64_t normalization, int onesided);
 void atg__fill_mem_eff_dropout_mask_(tensor *, tensor self, double dropout_p, int64_t seed, int64_t offset);
-void atg__flash_attention_backward(tensor *, tensor grad_out, tensor query, tensor key, tensor value, tensor out, tensor logsumexp, tensor cum_seq_q, tensor cum_seq_k, int64_t max_q, int64_t max_k, double dropout_p, int is_causal, tensor rng_state, tensor unused, double scale_v, uint8_t scale_null, int64_t window_size_left_v, uint8_t window_size_left_null, int64_t window_size_right_v, uint8_t window_size_right_null);
+void atg__flash_attention_backward(tensor *, tensor grad_out, tensor query, tensor key, tensor value, tensor out, tensor logsumexp, tensor cum_seq_q, tensor cum_seq_k, int64_t max_q, int64_t max_k, double dropout_p, int is_causal, tensor rng_state, tensor unused, double scale_v, uint8_t scale_null, int64_t window_size_left_v, uint8_t window_size_left_null, int64_t window_size_right_v, uint8_t window_size_right_null, tensor grad_logsumexp);
 void atg__flash_attention_forward_no_dropout_inplace(tensor *, tensor out, tensor query, tensor key, tensor value, tensor cum_seq_q, tensor cum_seq_k, int64_t max_q, int64_t max_k, double dropout_p, int is_causal, int return_debug_mask, double scale_v, uint8_t scale_null, int64_t window_size_left_v, uint8_t window_size_left_null, int64_t window_size_right_v, uint8_t window_size_right_null, tensor seqused_k, tensor alibi_slopes, tensor block_table, int64_t num_splits_v, uint8_t num_splits_null);
 void atg__foobar(tensor *, tensor self, int arg1, int arg2, int arg3);
 void atg__foobar_out(tensor *, tensor out, tensor self, int arg1, int arg2, int arg3);
@@ -187,6 +187,7 @@ void atg__grid_sampler_2d_cpu_fallback(tensor *, tensor input, tensor grid, int6
 void atg__grid_sampler_2d_cpu_fallback_backward(tensor *, tensor grad_output, tensor input, tensor grid, int64_t interpolation_mode, int64_t padding_mode, int align_corners);
 void atg__grid_sampler_2d_cpu_fallback_out(tensor *, tensor out, tensor input, tensor grid, int64_t interpolation_mode, int64_t padding_mode, int align_corners);
 void atg__grouped_mm(tensor *, tensor self, tensor mat2, tensor offs, tensor bias, int out_dtype);
+void atg__grouped_mm_out(tensor *, tensor out, tensor self, tensor mat2, tensor offs, tensor bias, int out_dtype);
 int atg__has_compatible_shallow_copy_type(tensor self, tensor from);
 int atg__has_same_storage_numel(tensor self, tensor other);
 tensor *atg__histogramdd_bin_edges(tensor self, int64_t *bins_data, int bins_len, double *range_data, int range_len, tensor weight, int density);
@@ -313,12 +314,17 @@ void atg__philox_randint_out(tensor *, tensor out, tensor self, tensor key, int6
 void atg__philox_uniform(tensor *, tensor self, tensor key, double low, double high);
 void atg__philox_uniform_(tensor *, tensor self, tensor key, double low, double high);
 void atg__philox_uniform_out(tensor *, tensor out, tensor self, tensor key, double low, double high);
+void atg__philox_uniform_tensor(tensor *, tensor self, tensor key, tensor low, tensor high);
+void atg__philox_uniform_tensor_(tensor *, tensor self, tensor key, tensor low, tensor high);
+void atg__philox_uniform_tensor_out(tensor *, tensor out, tensor self, tensor key, tensor low, tensor high);
 void atg__pin_memory(tensor *, tensor self, int device);
 void atg__pin_memory_out(tensor *, tensor out, tensor self, int device);
 void atg__prelu_kernel(tensor *, tensor self, tensor weight);
 void atg__prelu_kernel_backward(tensor *, tensor grad_output, tensor self, tensor weight);
 void atg__print(char* s_ptr, int s_len);
 void atg__propagate_xla_data(tensor input, tensor output);
+tensor *atg__quantize_tensor(tensor input, int64_t *dim_data, int dim_len, int64_t scaling_type, int qdata_dtype, int64_t scaling_algorithm, int64_t swizzle_type, int scaling_type_use_square_block_size);
+tensor *atg__quantize_tensor_dual(tensor input, int64_t *dim_data, int dim_len, int64_t scaling_type, int qdata_dtype, int64_t scaling_algorithm, int64_t swizzle_type, int scaling_type_use_square_block_size);
 void atg__remove_batch_dim(tensor *, tensor self, int64_t level, int64_t batch_size, int64_t out_dim);
 void atg__reshape_alias(tensor *, tensor self, int64_t *size_data, int size_len, int64_t *stride_data, int stride_len);
 void atg__reshape_alias_copy(tensor *, tensor self, int64_t *size_data, int size_len, int64_t *stride_data, int stride_len);
@@ -494,6 +500,9 @@ void atg__upsample_bilinear2d_aa_backward(tensor *, tensor grad_output, int64_t 
 void atg__upsample_bilinear2d_aa_backward_grad_input(tensor *, tensor grad_input, tensor grad_output, int64_t *output_size_data, int output_size_len, int64_t *input_size_data, int input_size_len, int align_corners, double scales_h_v, uint8_t scales_h_null, double scales_w_v, uint8_t scales_w_null);
 void atg__upsample_bilinear2d_aa_out(tensor *, tensor out, tensor self, int64_t *output_size_data, int output_size_len, int align_corners, double scales_h_v, uint8_t scales_h_null, double scales_w_v, uint8_t scales_w_null);
 void atg__upsample_bilinear2d_aa_vec(tensor *, tensor input, int64_t *output_size_data, int output_size_len, int align_corners, double *scale_factors_data, int scale_factors_len);
+void atg__upsample_inter_area2d(tensor *, tensor self, int64_t *output_size_data, int output_size_len, double scales_h_v, uint8_t scales_h_null, double scales_w_v, uint8_t scales_w_null);
+void atg__upsample_inter_area2d_out(tensor *, tensor out, tensor self, int64_t *output_size_data, int output_size_len, double scales_h_v, uint8_t scales_h_null, double scales_w_v, uint8_t scales_w_null);
+void atg__upsample_inter_area2d_vec(tensor *, tensor input, int64_t *output_size_data, int output_size_len, double *scale_factors_data, int scale_factors_len);
 void atg__upsample_lanczos2d_aa(tensor *, tensor self, int64_t *output_size_data, int output_size_len, int align_corners, double scales_h_v, uint8_t scales_h_null, double scales_w_v, uint8_t scales_w_null);
 void atg__upsample_lanczos2d_aa_backward(tensor *, tensor grad_output, int64_t *output_size_data, int output_size_len, int64_t *input_size_data, int input_size_len, int align_corners, double scales_h_v, uint8_t scales_h_null, double scales_w_v, uint8_t scales_w_null);
 void atg__upsample_lanczos2d_aa_backward_grad_input(tensor *, tensor grad_input, tensor grad_output, int64_t *output_size_data, int output_size_len, int64_t *input_size_data, int input_size_len, int align_corners, double scales_h_v, uint8_t scales_h_null, double scales_w_v, uint8_t scales_w_null);

@@ -3009,7 +3009,7 @@ impl Tensor {
         Ok(Tensor { c_tensor: c_tensors[0] })
     }
 
-    pub fn f_internal_flash_attention_backward(
+    pub fn f_internal_flash_attention_backward<T: Borrow<Tensor>>(
         grad_out: &Tensor,
         query: &Tensor,
         key: &Tensor,
@@ -3027,6 +3027,7 @@ impl Tensor {
         scale: impl Into<Option<f64>>,
         window_size_left: impl Into<Option<i64>>,
         window_size_right: impl Into<Option<i64>>,
+        grad_logsumexp: Option<T>,
     ) -> Result<(Tensor, Tensor, Tensor), TchError> {
         let scale = scale.into();
         let window_size_left = window_size_left.into();
@@ -3053,7 +3054,8 @@ impl Tensor {
             window_size_left.unwrap_or(0i64),
             window_size_left.is_none() as i8,
             window_size_right.unwrap_or(0i64),
-            window_size_right.is_none() as i8
+            window_size_right.is_none() as i8,
+            grad_logsumexp.as_ref().map_or(std::ptr::null_mut(), |t| t.borrow().c_tensor)
         ));
         Ok((
             Tensor { c_tensor: c_tensors[0] },
@@ -3527,6 +3529,27 @@ impl Tensor {
         let mut c_tensors = [std::ptr::null_mut(); 1];
         unsafe_torch_err!(atg__grouped_mm(
             c_tensors.as_mut_ptr(),
+            self.c_tensor,
+            mat2.c_tensor,
+            offs.as_ref().map_or(std::ptr::null_mut(), |t| t.borrow().c_tensor),
+            bias.as_ref().map_or(std::ptr::null_mut(), |t| t.borrow().c_tensor),
+            out_dtype.into().map_or(-1, |s| s.c_int())
+        ));
+        Ok(Tensor { c_tensor: c_tensors[0] })
+    }
+
+    pub fn f_internal_grouped_mm_out<T: Borrow<Tensor>>(
+        &self,
+        out: &Tensor,
+        mat2: &Tensor,
+        offs: Option<T>,
+        bias: Option<T>,
+        out_dtype: impl Into<Option<Kind>>,
+    ) -> Result<Tensor, TchError> {
+        let mut c_tensors = [std::ptr::null_mut(); 1];
+        unsafe_torch_err!(atg__grouped_mm_out(
+            c_tensors.as_mut_ptr(),
+            out.c_tensor,
             self.c_tensor,
             mat2.c_tensor,
             offs.as_ref().map_or(std::ptr::null_mut(), |t| t.borrow().c_tensor),
@@ -5704,6 +5727,59 @@ impl Tensor {
         Ok(Tensor { c_tensor: c_tensors[0] })
     }
 
+    pub fn f_internal_philox_uniform_tensor(
+        &self,
+        key: &Tensor,
+        low: &Tensor,
+        high: &Tensor,
+    ) -> Result<Tensor, TchError> {
+        let mut c_tensors = [std::ptr::null_mut(); 1];
+        unsafe_torch_err!(atg__philox_uniform_tensor(
+            c_tensors.as_mut_ptr(),
+            self.c_tensor,
+            key.c_tensor,
+            low.c_tensor,
+            high.c_tensor
+        ));
+        Ok(Tensor { c_tensor: c_tensors[0] })
+    }
+
+    pub fn f_internal_philox_uniform_tensor_(
+        &mut self,
+        key: &Tensor,
+        low: &Tensor,
+        high: &Tensor,
+    ) -> Result<Tensor, TchError> {
+        let mut c_tensors = [std::ptr::null_mut(); 1];
+        unsafe_torch_err!(atg__philox_uniform_tensor_(
+            c_tensors.as_mut_ptr(),
+            self.c_tensor,
+            key.c_tensor,
+            low.c_tensor,
+            high.c_tensor
+        ));
+        Ok(Tensor { c_tensor: c_tensors[0] })
+    }
+
+    pub fn f_internal_philox_uniform_tensor_out(
+        &self,
+        out: &Tensor,
+        key: &Tensor,
+        low: &Tensor,
+        high: &Tensor,
+    ) -> Result<Tensor, TchError> {
+        let mut c_tensors = [std::ptr::null_mut(); 1];
+        unsafe_torch_err!(atg__philox_uniform_tensor_out(
+            c_tensors.as_mut_ptr(),
+            out.c_tensor,
+            self.c_tensor,
+            key.c_tensor,
+            low.c_tensor,
+            high.c_tensor
+        ));
+        Ok(Tensor { c_tensor: c_tensors[0] })
+    }
+
     pub fn f_internal_pin_memory(&self, device: Device) -> Result<Tensor, TchError> {
         let mut c_tensors = [std::ptr::null_mut(); 1];
         unsafe_torch_err!(atg__pin_memory(c_tensors.as_mut_ptr(), self.c_tensor, device.c_int()));
@@ -5758,6 +5834,72 @@ impl Tensor {
     pub fn f_internal_propagate_xla_data(&self, output: &Tensor) -> Result<(), TchError> {
         unsafe_torch_err!(atg__propagate_xla_data(self.c_tensor, output.c_tensor));
         Ok(())
+    }
+
+    pub fn f_internal_quantize_tensor(
+        &self,
+        dim: impl IntList,
+        scaling_type: i64,
+        qdata_dtype: Kind,
+        scaling_algorithm: i64,
+        swizzle_type: i64,
+        scaling_type_use_square_block_size: bool,
+    ) -> Result<Vec<Tensor>, TchError> {
+        let c_tensors = unsafe_torch_err!(atg__quantize_tensor(
+            self.c_tensor,
+            dim.as_ptr(),
+            dim.len_i32(),
+            scaling_type,
+            qdata_dtype.c_int(),
+            scaling_algorithm,
+            swizzle_type,
+            if scaling_type_use_square_block_size { 1 } else { 0 }
+        ));
+        let mut r__ = vec![];
+        let mut i = 0;
+        loop {
+            let c__ = unsafe { *c_tensors.add(i) };
+            if c__.is_null() {
+                break;
+            }
+            r__.push(Tensor { c_tensor: c__ });
+            i += 1;
+        }
+        unsafe { libc::free(c_tensors as *mut libc::c_void) }
+        Ok(r__)
+    }
+
+    pub fn f_internal_quantize_tensor_dual(
+        &self,
+        dim: impl IntList,
+        scaling_type: i64,
+        qdata_dtype: Kind,
+        scaling_algorithm: i64,
+        swizzle_type: i64,
+        scaling_type_use_square_block_size: bool,
+    ) -> Result<Vec<Tensor>, TchError> {
+        let c_tensors = unsafe_torch_err!(atg__quantize_tensor_dual(
+            self.c_tensor,
+            dim.as_ptr(),
+            dim.len_i32(),
+            scaling_type,
+            qdata_dtype.c_int(),
+            scaling_algorithm,
+            swizzle_type,
+            if scaling_type_use_square_block_size { 1 } else { 0 }
+        ));
+        let mut r__ = vec![];
+        let mut i = 0;
+        loop {
+            let c__ = unsafe { *c_tensors.add(i) };
+            if c__.is_null() {
+                break;
+            }
+            r__.push(Tensor { c_tensor: c__ });
+            i += 1;
+        }
+        unsafe { libc::free(c_tensors as *mut libc::c_void) }
+        Ok(r__)
     }
 
     pub fn f_internal_remove_batch_dim(
@@ -9103,6 +9245,69 @@ impl Tensor {
             output_size.as_ptr(),
             output_size.len_i32(),
             if align_corners { 1 } else { 0 },
+            scale_factors.as_ptr(),
+            scale_factors.len_i32()
+        ));
+        Ok(Tensor { c_tensor: c_tensors[0] })
+    }
+
+    pub fn f_internal_upsample_inter_area2d(
+        &self,
+        output_size: impl IntList,
+        scales_h: impl Into<Option<f64>>,
+        scales_w: impl Into<Option<f64>>,
+    ) -> Result<Tensor, TchError> {
+        let scales_h = scales_h.into();
+        let scales_w = scales_w.into();
+        let mut c_tensors = [std::ptr::null_mut(); 1];
+        unsafe_torch_err!(atg__upsample_inter_area2d(
+            c_tensors.as_mut_ptr(),
+            self.c_tensor,
+            output_size.as_ptr(),
+            output_size.len_i32(),
+            scales_h.unwrap_or(f64::NAN),
+            scales_h.is_none() as i8,
+            scales_w.unwrap_or(f64::NAN),
+            scales_w.is_none() as i8
+        ));
+        Ok(Tensor { c_tensor: c_tensors[0] })
+    }
+
+    pub fn f_internal_upsample_inter_area2d_out(
+        &self,
+        out: &Tensor,
+        output_size: impl IntList,
+        scales_h: impl Into<Option<f64>>,
+        scales_w: impl Into<Option<f64>>,
+    ) -> Result<Tensor, TchError> {
+        let scales_h = scales_h.into();
+        let scales_w = scales_w.into();
+        let mut c_tensors = [std::ptr::null_mut(); 1];
+        unsafe_torch_err!(atg__upsample_inter_area2d_out(
+            c_tensors.as_mut_ptr(),
+            out.c_tensor,
+            self.c_tensor,
+            output_size.as_ptr(),
+            output_size.len_i32(),
+            scales_h.unwrap_or(f64::NAN),
+            scales_h.is_none() as i8,
+            scales_w.unwrap_or(f64::NAN),
+            scales_w.is_none() as i8
+        ));
+        Ok(Tensor { c_tensor: c_tensors[0] })
+    }
+
+    pub fn f_internal_upsample_inter_area2d_vec(
+        &self,
+        output_size: impl IntListOption,
+        scale_factors: impl DoubleList,
+    ) -> Result<Tensor, TchError> {
+        let mut c_tensors = [std::ptr::null_mut(); 1];
+        unsafe_torch_err!(atg__upsample_inter_area2d_vec(
+            c_tensors.as_mut_ptr(),
+            self.c_tensor,
+            output_size.as_ptr(),
+            output_size.len_i32(),
             scale_factors.as_ptr(),
             scale_factors.len_i32()
         ));
