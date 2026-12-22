@@ -1193,9 +1193,9 @@ void atg__fill_mem_eff_dropout_mask_(tensor *out__, tensor self, double dropout_
   )
 }
 
-void atg__flash_attention_backward(tensor *out__, tensor grad_out, tensor query, tensor key, tensor value, tensor out, tensor logsumexp, tensor cum_seq_q, tensor cum_seq_k, int64_t max_q, int64_t max_k, double dropout_p, int is_causal, tensor rng_state, tensor unused, double scale_v, uint8_t scale_null, int64_t window_size_left_v, uint8_t window_size_left_null, int64_t window_size_right_v, uint8_t window_size_right_null) {
+void atg__flash_attention_backward(tensor *out__, tensor grad_out, tensor query, tensor key, tensor value, tensor out, tensor logsumexp, tensor cum_seq_q, tensor cum_seq_k, int64_t max_q, int64_t max_k, double dropout_p, int is_causal, tensor rng_state, tensor unused, double scale_v, uint8_t scale_null, int64_t window_size_left_v, uint8_t window_size_left_null, int64_t window_size_right_v, uint8_t window_size_right_null, tensor grad_logsumexp) {
   PROTECT(
-    auto outputs__ = torch::_flash_attention_backward(*grad_out, *query, *key, *value, *out, *logsumexp, *cum_seq_q, *cum_seq_k, max_q, max_k, dropout_p, (bool)is_causal, *rng_state, *unused, scale_null ? c10::nullopt : c10::optional<double>(scale_v), window_size_left_null ? c10::nullopt : c10::optional<int64_t>(window_size_left_v), window_size_right_null ? c10::nullopt : c10::optional<int64_t>(window_size_right_v));
+    auto outputs__ = torch::_flash_attention_backward(*grad_out, *query, *key, *value, *out, *logsumexp, *cum_seq_q, *cum_seq_k, max_q, max_k, dropout_p, (bool)is_causal, *rng_state, *unused, scale_null ? c10::nullopt : c10::optional<double>(scale_v), window_size_left_null ? c10::nullopt : c10::optional<int64_t>(window_size_left_v), window_size_right_null ? c10::nullopt : c10::optional<int64_t>(window_size_right_v), (grad_logsumexp ? ::std::optional<at::Tensor>(*grad_logsumexp) : ::std::nullopt));
     out__[0] = new torch::Tensor(std::get<0>(outputs__));
     out__[1] = new torch::Tensor(std::get<1>(outputs__));
     out__[2] = new torch::Tensor(std::get<2>(outputs__));
@@ -1363,6 +1363,13 @@ void atg__grid_sampler_2d_cpu_fallback_out(tensor *out__, tensor out, tensor inp
 void atg__grouped_mm(tensor *out__, tensor self, tensor mat2, tensor offs, tensor bias, int out_dtype) {
   PROTECT(
     auto outputs__ = torch::_grouped_mm(*self, *mat2, (offs ? ::std::optional<at::Tensor>(*offs) : ::std::nullopt), (bias ? ::std::optional<at::Tensor>(*bias) : ::std::nullopt), out_dtype < 0 ? c10::nullopt : c10::optional<at::ScalarType>(at::ScalarType(out_dtype)));
+    out__[0] = new torch::Tensor(outputs__);
+  )
+}
+
+void atg__grouped_mm_out(tensor *out__, tensor out, tensor self, tensor mat2, tensor offs, tensor bias, int out_dtype) {
+  PROTECT(
+    auto outputs__ = torch::_grouped_mm_out(*out, *self, *mat2, (offs ? ::std::optional<at::Tensor>(*offs) : ::std::nullopt), (bias ? ::std::optional<at::Tensor>(*bias) : ::std::nullopt), out_dtype < 0 ? c10::nullopt : c10::optional<at::ScalarType>(at::ScalarType(out_dtype)));
     out__[0] = new torch::Tensor(outputs__);
   )
 }
@@ -2309,6 +2316,27 @@ void atg__philox_uniform_out(tensor *out__, tensor out, tensor self, tensor key,
   )
 }
 
+void atg__philox_uniform_tensor(tensor *out__, tensor self, tensor key, tensor low, tensor high) {
+  PROTECT(
+    auto outputs__ = torch::_philox_uniform(*self, *key, *low, *high);
+    out__[0] = new torch::Tensor(outputs__);
+  )
+}
+
+void atg__philox_uniform_tensor_(tensor *out__, tensor self, tensor key, tensor low, tensor high) {
+  PROTECT(
+    auto outputs__ = torch::_philox_uniform_(*self, *key, *low, *high);
+    out__[0] = new torch::Tensor(outputs__);
+  )
+}
+
+void atg__philox_uniform_tensor_out(tensor *out__, tensor out, tensor self, tensor key, tensor low, tensor high) {
+  PROTECT(
+    auto outputs__ = torch::_philox_uniform_out(*out, *self, *key, *low, *high);
+    out__[0] = new torch::Tensor(outputs__);
+  )
+}
+
 void atg__pin_memory(tensor *out__, tensor self, int device) {
   PROTECT(
     auto outputs__ = torch::_pin_memory(*self, device_of_int(device));
@@ -2348,6 +2376,32 @@ void atg__propagate_xla_data(tensor input, tensor output) {
   PROTECT(
     torch::_propagate_xla_data(*input, *output);
   )
+}
+
+tensor *atg__quantize_tensor(tensor input, int64_t *dim_data, int dim_len, int64_t scaling_type, int qdata_dtype, int64_t scaling_algorithm, int64_t swizzle_type, int scaling_type_use_square_block_size) {
+  PROTECT(
+    auto outputs__ = torch::_quantize_tensor(*input, torch::IntArrayRef(dim_data, dim_len), scaling_type, at::ScalarType(qdata_dtype), scaling_algorithm, swizzle_type, (bool)scaling_type_use_square_block_size);
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+tensor *atg__quantize_tensor_dual(tensor input, int64_t *dim_data, int dim_len, int64_t scaling_type, int qdata_dtype, int64_t scaling_algorithm, int64_t swizzle_type, int scaling_type_use_square_block_size) {
+  PROTECT(
+    auto outputs__ = torch::_quantize_tensor_dual(*input, torch::IntArrayRef(dim_data, dim_len), scaling_type, at::ScalarType(qdata_dtype), scaling_algorithm, swizzle_type, (bool)scaling_type_use_square_block_size);
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
 }
 
 void atg__remove_batch_dim(tensor *out__, tensor self, int64_t level, int64_t batch_size, int64_t out_dim) {
@@ -3611,6 +3665,27 @@ void atg__upsample_bilinear2d_aa_out(tensor *out__, tensor out, tensor self, int
 void atg__upsample_bilinear2d_aa_vec(tensor *out__, tensor input, int64_t *output_size_data, int output_size_len, int align_corners, double *scale_factors_data, int scale_factors_len) {
   PROTECT(
     auto outputs__ = torch::_upsample_bilinear2d_aa(*input, output_size_data == nullptr ? c10::nullopt : c10::optional<torch::IntArrayRef>(torch::IntArrayRef(output_size_data, output_size_len)), (bool)align_corners, at::ArrayRef<double>(scale_factors_data, scale_factors_len));
+    out__[0] = new torch::Tensor(outputs__);
+  )
+}
+
+void atg__upsample_inter_area2d(tensor *out__, tensor self, int64_t *output_size_data, int output_size_len, double scales_h_v, uint8_t scales_h_null, double scales_w_v, uint8_t scales_w_null) {
+  PROTECT(
+    auto outputs__ = torch::_upsample_inter_area2d(*self, torch::IntArrayRef(output_size_data, output_size_len), scales_h_null ? c10::nullopt : c10::optional<double>(scales_h_v), scales_w_null ? c10::nullopt : c10::optional<double>(scales_w_v));
+    out__[0] = new torch::Tensor(outputs__);
+  )
+}
+
+void atg__upsample_inter_area2d_out(tensor *out__, tensor out, tensor self, int64_t *output_size_data, int output_size_len, double scales_h_v, uint8_t scales_h_null, double scales_w_v, uint8_t scales_w_null) {
+  PROTECT(
+    auto outputs__ = torch::_upsample_inter_area2d_out(*out, *self, torch::IntArrayRef(output_size_data, output_size_len), scales_h_null ? c10::nullopt : c10::optional<double>(scales_h_v), scales_w_null ? c10::nullopt : c10::optional<double>(scales_w_v));
+    out__[0] = new torch::Tensor(outputs__);
+  )
+}
+
+void atg__upsample_inter_area2d_vec(tensor *out__, tensor input, int64_t *output_size_data, int output_size_len, double *scale_factors_data, int scale_factors_len) {
+  PROTECT(
+    auto outputs__ = torch::_upsample_inter_area2d(*input, output_size_data == nullptr ? c10::nullopt : c10::optional<torch::IntArrayRef>(torch::IntArrayRef(output_size_data, output_size_len)), at::ArrayRef<double>(scale_factors_data, scale_factors_len));
     out__[0] = new torch::Tensor(outputs__);
   )
 }

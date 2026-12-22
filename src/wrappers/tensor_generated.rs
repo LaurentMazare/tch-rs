@@ -1949,7 +1949,7 @@ impl Tensor {
         self.f_internal_fill_mem_eff_dropout_mask_(dropout_p, seed, offset).unwrap()
     }
 
-    pub fn internal_flash_attention_backward(
+    pub fn internal_flash_attention_backward<T: Borrow<Tensor>>(
         grad_out: &Tensor,
         query: &Tensor,
         key: &Tensor,
@@ -1967,6 +1967,7 @@ impl Tensor {
         scale: impl Into<Option<f64>>,
         window_size_left: impl Into<Option<i64>>,
         window_size_right: impl Into<Option<i64>>,
+        grad_logsumexp: Option<T>,
     ) -> (Tensor, Tensor, Tensor) {
         Tensor::f_internal_flash_attention_backward(
             grad_out,
@@ -1986,6 +1987,7 @@ impl Tensor {
             scale,
             window_size_left,
             window_size_right,
+            grad_logsumexp,
         )
         .unwrap()
     }
@@ -2291,6 +2293,17 @@ impl Tensor {
         out_dtype: impl Into<Option<Kind>>,
     ) -> Tensor {
         self.f_internal_grouped_mm(mat2, offs, bias, out_dtype).unwrap()
+    }
+
+    pub fn internal_grouped_mm_out<T: Borrow<Tensor>>(
+        &self,
+        out: &Tensor,
+        mat2: &Tensor,
+        offs: Option<T>,
+        bias: Option<T>,
+        out_dtype: impl Into<Option<Kind>>,
+    ) -> Tensor {
+        self.f_internal_grouped_mm_out(out, mat2, offs, bias, out_dtype).unwrap()
     }
 
     pub fn internal_has_compatible_shallow_copy_type(&self, from: &Tensor) -> bool {
@@ -3454,6 +3467,34 @@ impl Tensor {
         self.f_internal_philox_uniform_out(out, key, low, high).unwrap()
     }
 
+    pub fn internal_philox_uniform_tensor(
+        &self,
+        key: &Tensor,
+        low: &Tensor,
+        high: &Tensor,
+    ) -> Tensor {
+        self.f_internal_philox_uniform_tensor(key, low, high).unwrap()
+    }
+
+    pub fn internal_philox_uniform_tensor_(
+        &mut self,
+        key: &Tensor,
+        low: &Tensor,
+        high: &Tensor,
+    ) -> Tensor {
+        self.f_internal_philox_uniform_tensor_(key, low, high).unwrap()
+    }
+
+    pub fn internal_philox_uniform_tensor_out(
+        &self,
+        out: &Tensor,
+        key: &Tensor,
+        low: &Tensor,
+        high: &Tensor,
+    ) -> Tensor {
+        self.f_internal_philox_uniform_tensor_out(out, key, low, high).unwrap()
+    }
+
     pub fn internal_pin_memory(&self, device: Device) -> Tensor {
         self.f_internal_pin_memory(device).unwrap()
     }
@@ -3480,6 +3521,46 @@ impl Tensor {
 
     pub fn internal_propagate_xla_data(&self, output: &Tensor) {
         self.f_internal_propagate_xla_data(output).unwrap()
+    }
+
+    pub fn internal_quantize_tensor(
+        &self,
+        dim: impl IntList,
+        scaling_type: i64,
+        qdata_dtype: Kind,
+        scaling_algorithm: i64,
+        swizzle_type: i64,
+        scaling_type_use_square_block_size: bool,
+    ) -> Vec<Tensor> {
+        self.f_internal_quantize_tensor(
+            dim,
+            scaling_type,
+            qdata_dtype,
+            scaling_algorithm,
+            swizzle_type,
+            scaling_type_use_square_block_size,
+        )
+        .unwrap()
+    }
+
+    pub fn internal_quantize_tensor_dual(
+        &self,
+        dim: impl IntList,
+        scaling_type: i64,
+        qdata_dtype: Kind,
+        scaling_algorithm: i64,
+        swizzle_type: i64,
+        scaling_type_use_square_block_size: bool,
+    ) -> Vec<Tensor> {
+        self.f_internal_quantize_tensor_dual(
+            dim,
+            scaling_type,
+            qdata_dtype,
+            scaling_algorithm,
+            swizzle_type,
+            scaling_type_use_square_block_size,
+        )
+        .unwrap()
     }
 
     pub fn internal_remove_batch_dim(&self, level: i64, batch_size: i64, out_dim: i64) -> Tensor {
@@ -5329,6 +5410,33 @@ impl Tensor {
     ) -> Tensor {
         self.f_internal_upsample_bilinear2d_aa_vec(output_size, align_corners, scale_factors)
             .unwrap()
+    }
+
+    pub fn internal_upsample_inter_area2d(
+        &self,
+        output_size: impl IntList,
+        scales_h: impl Into<Option<f64>>,
+        scales_w: impl Into<Option<f64>>,
+    ) -> Tensor {
+        self.f_internal_upsample_inter_area2d(output_size, scales_h, scales_w).unwrap()
+    }
+
+    pub fn internal_upsample_inter_area2d_out(
+        &self,
+        out: &Tensor,
+        output_size: impl IntList,
+        scales_h: impl Into<Option<f64>>,
+        scales_w: impl Into<Option<f64>>,
+    ) -> Tensor {
+        self.f_internal_upsample_inter_area2d_out(out, output_size, scales_h, scales_w).unwrap()
+    }
+
+    pub fn internal_upsample_inter_area2d_vec(
+        &self,
+        output_size: impl IntListOption,
+        scale_factors: impl DoubleList,
+    ) -> Tensor {
+        self.f_internal_upsample_inter_area2d_vec(output_size, scale_factors).unwrap()
     }
 
     pub fn internal_upsample_lanczos2d_aa(
