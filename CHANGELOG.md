@@ -6,6 +6,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 ### Changed
+- Bump the `safetensors` dependency to v0.8.
 
 ## v0.28.0
 ### Changed
