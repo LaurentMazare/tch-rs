@@ -388,6 +388,17 @@ impl SystemInfo {
                     .files(&c_files)
                     .compile("tch");
             }
+            // MinGW: clang and gcc do not accept the options of cl.exe.
+            Os::Windows if env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("gnu") => {
+                cc::Build::new()
+                    .cpp(true)
+                    .warnings(false)
+                    .includes(&self.libtorch_include_dirs)
+                    .flag("-std=c++20")
+                    .flag("-DGLOG_USE_GLOG_EXPORT")
+                    .files(&c_files)
+                    .compile("tch");
+            }
             Os::Windows => {
                 // TODO: Pass "/link" "LIBPATH:{}" to cl.exe in order to emulate rpath.
                 //       Not yet supported by cc=rs.
@@ -502,8 +513,12 @@ fn main() -> anyhow::Result<()> {
 
         let target = env::var("TARGET").context("TARGET variable not set")?;
 
-        if !target.contains("msvc") && !target.contains("apple") {
+        if !target.contains("windows") && !target.contains("apple") {
             println!("cargo:rustc-link-lib=gomp");
+        }
+        // The libtorch of MSYS2 uses the shared glog, and its headers call glog.
+        if target.contains("windows-gnu") {
+            println!("cargo:rustc-link-lib=glog");
         }
     }
     Ok(())
